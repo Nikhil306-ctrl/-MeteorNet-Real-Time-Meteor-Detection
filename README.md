@@ -4,9 +4,9 @@
 
 <img src="assets/banner.png" width="100%" alt="MeteorNet Banner">
 
-### Meteor Image Classification Using Deep Learning
+### Binary sky-image classification · Comparative deep-learning research
 
-**Detect. Predict. Stay Ahead.**
+**20,000 images · 10 architectures · 3,000 held-out test images**
 
 </div>
 
@@ -18,6 +18,18 @@
 </p>
 
 ---
+
+## At a glance
+
+| Recorded result | What it means |
+|---|---|
+| **99.30% accuracy (ResNet34)** | 2,979 of 3,000 test images classified correctly |
+| **0.999640 ROC-AUC (DenseNet121)** | Highest discrimination score among the ten experiments |
+| **8 false positives (ResNet18)** | Fewest mistaken meteor detections among the models |
+
+**My contribution — Nikhil Vijapur:** As part of an academic team at KLE Technological University, I worked across dataset preparation and audit, model training, comparative evaluation, and project documentation. The results below are team research outcomes, not a claim of sole authorship.
+
+[Results](#final-ten-model-evaluation) · [Methodology](#methodology) · [Dataset audit](DATASET_AUDIT.md) · [Run the code](#getting-started) · [Limitations](#dataset-limitations-and-evaluation-considerations)
 
 ## Project overview
 
@@ -47,7 +59,7 @@ The dataset used for the experiments contains **20,000 JPG images**: 10,000 mete
 
 Meteor is the positive class. All results are from the project's recorded experiments on the balanced 3,000-image test split. ResNet34 has the highest accuracy (99.30%); DenseNet121 has the highest ROC-AUC (0.999640); ResNet18 has the fewest false positives (8). Real-time latency and independent-source generalization are not established.
 
-**Artifact status:** The repository's existing training code, poster, report and original graphs are legacy three-model artifacts, not the complete historical ten-model training implementation. Original additional experiment artifacts are retained in the [experiment Drive backup](https://drive.google.com/drive/folders/1rWP1N80QkSxXAnLvTKqBgLkWr_aENLkW). Access permissions may be required. No checkpoints were added or training rerun in this documentation update.
+**Artifact status:** These are results recorded during the academic project. The original poster, report and graph assets describe earlier experiments. The repository contains legacy root scripts and a more extensive [configurable implementation](-MeteorNet-Real-Time-Meteor-Detection-main/) with the ten listed model architectures. The latter is not established as the exact historical training snapshot. Original additional experiment artifacts are retained in the [experiment Drive backup](https://drive.google.com/drive/folders/1rWP1N80QkSxXAnLvTKqBgLkWr_aENLkW); access permissions may be required. Model checkpoints and the dataset are not published, and the historical results have not been independently reproduced.
 
 ## System architecture
 
@@ -112,32 +124,45 @@ Please do not redistribute the archive without permission from its owner/provide
 
 ## Repository structure
 
-The repository contains the training and evaluation code, configuration, dataset audit notes and project assets. Generated checkpoints and result artifacts may be kept outside Git where appropriate.
+Two generations of the code are retained:
+
+| Location | Purpose |
+|---|---|
+| [Configurable pipeline](-MeteorNet-Real-Time-Meteor-Detection-main/) | Model factory, dataset transforms, group-aware splitting, training, held-out evaluation and single-image prediction |
+| [Legacy root scripts](train.py) | Earlier custom CNN / ResNet18 experiments using 128×128 inputs and an image-level 80/20 split |
+| [Dataset audit](DATASET_AUDIT.md) | Dataset provenance, grouping and leakage considerations |
+| [Assets](assets/) | Existing project visuals |
 
 ```text
 MeteorNet/
 ├── assets/
-├── configs/
-├── src/
-├── models/                 # trained checkpoints; not committed
-├── results/                # generated metrics and graphs
-├── train.py
+├── train.py                  # legacy root experiment
 ├── evaluate.py
 ├── predict.py
 ├── inspect_dataset.py
 ├── inspect_sources.py
+├── src/
 ├── DATASET_AUDIT.md
 ├── requirements.txt
-└── README.md
+└── -MeteorNet-Real-Time-Meteor-Detection-main/
+    ├── configs/
+    ├── src/
+    ├── train.py
+    ├── evaluate.py
+    ├── predict.py
+    ├── requirements.txt
+    └── README.md             # detailed historical pipeline guide
 ```
 
 ## Getting started
 
-### 1. Clone the repository
+Use the configurable implementation for new group-aware experiments; the legacy root scripts do not use the final experiment protocol.
+
+### 1. Clone the repository and enter the configurable implementation
 
 ```bash
 git clone https://github.com/Nikhil306-ctrl/-MeteorNet-Real-Time-Meteor-Detection.git
-cd -MeteorNet-Real-Time-Meteor-Detection
+cd ./-MeteorNet-Real-Time-Meteor-Detection/-MeteorNet-Real-Time-Meteor-Detection-main
 ```
 
 ### 2. Create and activate a virtual environment
@@ -158,18 +183,14 @@ source .venv/bin/activate
 
 ### 3. Install dependencies
 
+Use Python 3.11. Install a compatible PyTorch/Torchvision build for your system using the [official selector](https://pytorch.org/get-started/locally/), then install remaining dependencies.
+
 ```bash
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Install a compatible PyTorch/Torchvision build for your system using the official selector: https://pytorch.org/get-started/locally/
-
-### 4. Prepare the dataset
-
-Obtain the dataset through the authorized academic source, extract it, and verify that the image folders match the structure shown in **Dataset source and attribution**.
-
-### 5. Inspect available commands
+### 4. Check that the tools load (no dataset needed)
 
 ```bash
 python train.py --help
@@ -177,7 +198,36 @@ python evaluate.py --help
 python predict.py --help
 ```
 
-Use the options exposed by the scripts and the configuration files in this repository. The exact training runs and split manifest used for the reported results should be retained with the experiment artifacts.
+A CPU-only model-shape check with synthetic input, no pretrained weights and no dataset download:
+
+```bash
+python -c "import torch; from src.models import build_model; m=build_model('resnet34', pretrained=False).eval(); y=m(torch.zeros(1,3,224,224)); assert tuple(y.shape)==(1,2); print('OK:', tuple(y.shape))"
+```
+
+These commands check the installation and model interface; they do not reproduce the experiment accuracy.
+
+### 5. Run a new training experiment (authorized dataset required)
+
+After obtaining the dataset through its authorized source, extract it into the repository root (beside the configurable code directory), or adjust the path below. The default configuration uses 224×224 input, ImageNet normalization, a 70/15/15 prefix-group split and seed 42.
+
+```bash
+python train.py --config configs/default.json --data "../D_2 DATASET (METEORS)/sum_images" --model resnet34 --experiment-name resnet34_run
+```
+
+This is an example of a **new** experiment, not a guarantee of reproducing historical metrics. Saved files include a best and last checkpoint, configuration, split manifest, training history and graphs.
+
+### 6. Evaluate and predict
+
+Use the checkpoint and its original split manifest to evaluate:
+
+```bash
+python evaluate.py --checkpoint models/resnet34_run_best.pth --data "../D_2 DATASET (METEORS)/sum_images" --split test
+python predict.py --checkpoint models/resnet34_run_best.pth --image "path/to/image.jpg"
+```
+
+Only load checkpoints you trust. Prediction is for a **single image**, not a live camera or streaming-video demo. Keep the saved split manifest and configuration with the results for reproducibility.
+
+For historical report/poster profiles and detailed options, see the [pipeline guide](-MeteorNet-Real-Time-Meteor-Detection-main/README.md).
 
 ## Repository
 
