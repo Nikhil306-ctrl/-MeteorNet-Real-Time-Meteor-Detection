@@ -5,16 +5,16 @@ A deep-learning project for binary sky-image classification:
 - `meteor` - class label `0`
 - `non_meteor` - class label `1`
 
-The dataset contains 20,000 images: 10,000 per class. The codebase
-supports a custom CNN (`meteor`), ResNet18 (`resnet18`), and MobileNetV2
-(`mobilenet_v2`). It also supports both the report and poster experiment
-profiles through configuration files.
+The dataset contains 20,000 images: 10,000 per class. This configurable
+implementation supports the ten architectures in the recorded evaluation,
+as well as an earlier BatchNorm custom CNN. It also includes report and
+poster experiment profiles through configuration files.
 
-> **Project status:** Dataset inspection, leakage-resistant splitting,
-> configurable training, evaluation, prediction, and report/poster
-> profiles are implemented. Full GPU training and final reported results
-> are still pending. CPU smoke tests are pipeline checks, not final
-> results.
+> **Project status:** See the [project overview and recorded results](../README.md)
+> for the ten historical experiments and their limitations. The current
+> implementation is not established as the exact historical training
+> snapshot; the dataset and trained checkpoints are not committed.
+> CPU smoke tests are pipeline checks, not final results.
 
 ## 1. Repository
 
@@ -23,7 +23,7 @@ https://github.com/Nikhil306-ctrl/-MeteorNet-Real-Time-Meteor-Detection
 
 ``` powershell
 git clone https://github.com/Nikhil306-ctrl/-MeteorNet-Real-Time-Meteor-Detection.git
-cd -MeteorNet-Real-Time-Meteor-Detection
+cd ./-MeteorNet-Real-Time-Meteor-Detection/-MeteorNet-Real-Time-Meteor-Detection-main
 ```
 
 ## 2. Project structure
@@ -34,7 +34,7 @@ DL PROJECT/
 │   ├── config.py       # typed configuration and validation
 │   ├── dataset.py      # discovery, transforms, dataset wrappers
 │   ├── engine.py       # training and evaluation loops
-│   ├── models.py       # MeteorNet, ResNet18, MobileNetV2
+│   ├── models.py       # model factory for all supported architectures
 │   ├── splitting.py    # group-aware split and manifest helpers
 │   └── utils.py        # metrics, plots, checkpoints, seeding
 ├── configs/
@@ -63,7 +63,8 @@ configs use `../D_2 DATASET (METEORS)/sum_images`. The expected
 structure is:
 
 ``` text
-DL PROJECT/
+-MeteorNet-Real-Time-Meteor-Detection/
+├── -MeteorNet-Real-Time-Meteor-Detection-main/  # code root
 └── D_2 DATASET (METEORS)/
     └── sum_images/
         ├── meteor/
@@ -255,8 +256,8 @@ If training is interrupted (e.g. power loss, terminal disconnect, or scheduled r
    You can also extend total epochs or adjust learning rate / batch size when resuming.
 
 3. **CUDA Out-of-Memory (OOM) recovery:**
-   If a GPU runs out of memory, MeteorNet catches the exception and advises reducing
-   batch size. You can resume seamlessly with a smaller batch size:
+   If a GPU runs out of memory, reduce the batch size. If a previous epoch's checkpoint
+   was saved, you can resume from it:
    ``` powershell
    python train.py --config configs/default.json --resume --batch-size 16
    ```
@@ -303,13 +304,23 @@ repository.
 
 ## 9. Models
 
-- `meteor`: custom convolutional neural network.
-- `resnet18`: torchvision ResNet18 adapted for the configured output.
-- `mobilenet_v2`: torchvision MobileNetV2 adapted for the configured
-  output.
-- `yolo`: not available without bounding-box annotations.
+| CLI model name | Architecture |
+| --- | --- |
+| `custom_cnn_groupnorm` | Custom CNN with GroupNorm |
+| `alexnet` | AlexNet |
+| `vgg16` | VGG16 |
+| `resnet18` | ResNet18 |
+| `resnet34` | ResNet34 |
+| `mobilenet_v2` | MobileNetV2 |
+| `densenet121` | DenseNet121 |
+| `efficientnet_b0` | EfficientNet-B0 |
+| `inception_v3` | InceptionV3 |
+| `shufflenet_v2_x1_0` | ShuffleNetV2 x1.0 |
+| `meteor` | Earlier custom CNN with BatchNorm |
 
-The custom CNN is called `meteor` in the CLI and `MeteorNet` in the code.
+`yolo` is not available without bounding-box annotations.
+
+The earlier custom CNN is called `meteor` in the CLI and `MeteorNet` in the code. The GroupNorm variant replaces the BatchNorm layers.
 
 ## 10. Split and evaluation cautions
 
