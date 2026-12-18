@@ -206,6 +206,8 @@ python -c "import torch; from src.models import build_model; m=build_model('resn
 
 These commands check the installation and model interface; they do not reproduce the experiment accuracy.
 
+**Verification for this documentation update:** Nine configurable Python source files parsed successfully; the default configuration passed validation. A synthetic 120-sample prefix-group split was deterministic, assigned every sample exactly once, had no groups crossing partitions, and retained both classes in each split (80/20/20 samples). All ten reported accuracy values agree with their listed confusion-matrix counts. The model-shape command, CLI execution and historical GPU runs were not executed in this check because PyTorch and the original experiment assets were unavailable.
+
 ### 5. Run a new training experiment (authorized dataset required)
 
 After obtaining the dataset through its authorized source, extract it into the repository root (beside the configurable code directory), or adjust the path below. The default configuration uses 224×224 input, ImageNet normalization, a 70/15/15 prefix-group split and seed 42.
